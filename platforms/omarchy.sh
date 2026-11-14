@@ -7,10 +7,16 @@ links+=(
   "shell/platform/omarchy/bashrc|$HOME/.bashrc"
   "config/hypr/bindings.lua|$CONFIG_HOME/hypr/bindings.lua"
   "config/hypr/input.lua|$CONFIG_HOME/hypr/input.lua"
+  "config/hypr/hyprsunset.conf|$CONFIG_HOME/hypr/hyprsunset.conf"
   "config/ghostty/config|$CONFIG_HOME/ghostty/config"
   "config/ghostty/themes/Tokyonight Night|$CONFIG_HOME/ghostty/themes/Tokyonight Night"
   "config/git/linux|$CONFIG_HOME/git/config"
   "config/mise/config.toml|$CONFIG_HOME/mise/config.toml"
+  "bin/omarchy-daynight|$HOME/.local/bin/omarchy-daynight"
+  "config/omarchy/daynight.conf|$CONFIG_HOME/omarchy/daynight.conf"
+  "config/omarchy/extensions/omarchy-menu.jsonc|$CONFIG_HOME/omarchy/extensions/omarchy-menu.jsonc"
+  "config/systemd/user/omarchy-daynight.service|$CONFIG_HOME/systemd/user/omarchy-daynight.service"
+  "config/systemd/user/omarchy-daynight.timer|$CONFIG_HOME/systemd/user/omarchy-daynight.timer"
   "etc/keyd/default.conf|/etc/keyd/default.conf"
 )
 required_commands+=(brew docker keyd mise omarchy-dictation)
@@ -55,6 +61,9 @@ platform_post_install() {
   fi
   sudo systemctl restart keyd.service
   dotfiles_log "Restarted keyd service"
+  systemctl --user daemon-reload
+  systemctl --user enable --now omarchy-daynight.timer
+  dotfiles_log "Enabled day/night schedule"
   reload_herdr_config "${DOTFILES_OMARCHY_HERDR:-/usr/bin/herdr}"
 }
 

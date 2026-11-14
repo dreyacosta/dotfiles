@@ -1,0 +1,8 @@
+[Unit]
+Description=Apply the Omarchy day/night theme and nightlight
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/omarchy-daynight check
+TimeoutStartSec=120

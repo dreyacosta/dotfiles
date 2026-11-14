@@ -1,0 +1,275 @@
+#!/bin/bash
+
+# Switch Omarchy between day and night: theme and nightlight, following the sun
+# or fixed times. Settings live in ~/.config/omarchy/daynight.conf.
+set -euo pipefail
+
+config_file="${OMARCHY_DAYNIGHT_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/daynight.conf}"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/daynight"
+weather_file="$HOME/.local/state/omarchy/settings/weather.json" # fixed path, as Omarchy writes it
+notify=false
+
+usage() {
+  cat <<'EOF'
+Usage: omarchy-daynight <command> [--notify]
+
+  auto     Follow the schedule (default)
+  day      Stay in day mode until 'auto'
+  night    Stay in night mode until 'auto'
+  status   Show the mode, settings, and today's switch times
+  edit     Open the settings file
+  mode     Print the current mode (auto, day, or night)
+  check    Apply the scheduled period; run every minute by the timer
+
+--notify shows a toast, for menu entries and key bindings.
+EOF
+}
+
+die() {
+  printf 'omarchy-daynight: %s\n' "$1" >&2
+  [[ "$notify" == false ]] || omarchy-notification-send -u normal "Day/night" "$1" || true
+  exit 1
+}
+
+load_config() {
+  latitude="" longitude="" day_start="" night_start="" sunrise_offset=0 sunset_offset=0
+  day_theme="" night_theme="" night_temperature="" fade_before=0 fade_after=0 fade_from=6500
+  [[ ! -r "$config_file" ]] || source "$config_file"
+  location="settings"
+  # Without coordinates, use the location set in Omarchy's weather panel.
+  if [[ -z "$latitude$longitude" && -r "$weather_file" ]]; then
+    local name=""
+    IFS='|' read -r latitude longitude name < <(jq -r '[(.latitude, .longitude | tonumber? // ""),
+      .name // ""] | join("|")' "$weather_file" 2>/dev/null) || true
+    location="Omarchy weather${name:+: $name}"
+    [[ -n "$latitude" && -n "$longitude" ]] || [[ -z "$name" ]] || geocode "$name"
+  fi
+}
+
+# The weather panel saves only a name when one is typed rather than picked from
+# its suggestions. Look the name up with the panel's geocoder once and cache it;
+# offline, keep the last location found and retry on the next check.
+geocode() {
+  local cache="$state_dir/geocode" cached="" response
+  [[ ! -r "$cache" ]] || IFS='|' read -r latitude longitude cached <"$cache"
+  [[ "$cached" != "$1" ]] || return 0
+  response=$(curl -fsS --max-time 5 --get --data-urlencode "name=$1" --data count=1 \
+    https://geocoding-api.open-meteo.com/v1/search 2>/dev/null) || return 0
+  IFS='|' read -r latitude longitude < <(jq -r '.results[0] // {} |
+    [.latitude // "", .longitude // ""] | join("|")' <<<"$response") || true
+  mkdir -p "$state_dir"
+  printf '%s|%s|%s\n' "$latitude" "$longitude" "$1" >"$cache"
+}
+
+current_mode() {
+  local mode=auto
+  [[ ! -r "$state_dir/mode" ]] || read -r mode <"$state_dir/mode"
+  printf '%s\n' "$mode"
+}
+
+# NOAA approximation: today's sunrise and sunset in minutes after UTC midnight.
+sun_minutes() {
+  awk -v lat="$latitude" -v lon="$longitude" -v n="$1" 'BEGIN {
+    pi = atan2(0, -1)
+    g = 2 * pi / 365 * (n - 1)
+    eqtime = 229.18 * (0.000075 + 0.001868 * cos(g) - 0.032077 * sin(g) \
+      - 0.014615 * cos(2 * g) - 0.040849 * sin(2 * g))
+    decl = 0.006918 - 0.399912 * cos(g) + 0.070257 * sin(g) \
+      - 0.006758 * cos(2 * g) + 0.000907 * sin(2 * g) \
+      - 0.002697 * cos(3 * g) + 0.00148 * sin(3 * g)
+    la = lat * pi / 180
+    x = cos(90.833 * pi / 180) / (cos(la) * cos(decl)) - tan(la) * tan(decl)
+    if (x >= 1) { print "99999 -99999"; exit }   # polar night
+    if (x <= -1) { print "-99999 99999"; exit }  # polar day
+    ha = atan2(sqrt(1 - x * x), x) * 180 / pi
+    printf "%d %d\n", 720 - 4 * (lon + ha) - eqtime, 720 - 4 * (lon - ha) - eqtime
+  }
+  function tan(a) { return sin(a) / cos(a) }'
+}
+
+# Sets today (YYYY-MM-DD) and day_at/night_at, today's switch times in epoch seconds.
+switch_times() {
+  local day_of_year midnight rise set
+  read -r today day_of_year < <(date -d "@$now" '+%F %-j')
+  if [[ -z "$day_start" || -z "$night_start" ]]; then
+    [[ -n "$latitude" && -n "$longitude" ]] ||
+      die "No location found: pick one in Omarchy's weather panel, or set latitude/longitude or day_start/night_start in $config_file"
+    midnight=$(date -u -d "$today" +%s)
+    read -r rise set < <(sun_minutes "$day_of_year")
+    day_at=$((midnight + (rise + sunrise_offset) * 60))
+    night_at=$((midnight + (set + sunset_offset) * 60))
+  fi
+  [[ -z "$day_start" ]] || day_at=$(date -d "$today $day_start" +%s)
+  [[ -z "$night_start" ]] || night_at=$(date -d "$today $night_start" +%s)
+}
+
+# Uses day_at and night_at from switch_times.
+scheduled_period() {
+  if ((day_at <= night_at)); then
+    ((now >= day_at && now < night_at)) && echo day || echo night
+  else # e.g. day_start=20:00 night_start=08:00
+    ((now >= day_at || now < night_at)) && echo day || echo night
+  fi
+}
+
+apply_theme() {
+  local theme="${1,,}" current=""
+  [[ -n "$theme" ]] || return 0
+  theme="${theme// /-}" # stored like omarchy-theme-set does: "Rose Pine" -> rose-pine
+  current=$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/current/theme.name" 2>/dev/null) || true
+  [[ "$current" != "$theme" ]] || return 0
+  # omarchy-theme-set finishes in background helpers; give them their own scope
+  # so they survive when the timer's oneshot service exits.
+  systemd-run --user --scope --slice=app-graphical.slice --collect --quiet -- omarchy-theme-set "$theme"
+}
+
+# Prints the temperature for now while inside the fade window around night_at:
+# a straight line from fade_from down to night_temperature.
+fade_temperature() {
+  local start end
+  [[ -n "$night_temperature" ]] || return 1
+  start=$((night_at - fade_before * 60))
+  end=$((night_at + fade_after * 60))
+  ((now >= start && now < end)) || return 1
+  printf '%s\n' $((fade_from - (now - start) * (fade_from - night_temperature) / (end - start)))
+}
+
+# Prints the full nightlight for a period: a temperature, "identity" for none, or
+# nothing when the nightlight is disabled.
+nightlight_for() {
+  [[ -n "$night_temperature" ]] || return 0
+  [[ "$1" == night ]] && printf '%s\n' "$night_temperature" || printf 'identity\n'
+}
+
+nightlight_temperature() {
+  hyprctl hyprsunset temperature 2>/dev/null | grep -oE '[0-9]+' | head -n1
+}
+
+# Sets the nightlight to a temperature or "identity"; empty leaves it alone.
+apply_nightlight() {
+  local target="$1" started=false
+  [[ -n "$target" ]] || return 0
+  if [[ "$target" == identity ]]; then
+    pgrep -x hyprsunset >/dev/null || return 0
+    # identity keeps reporting the last temperature, so reset that first, as
+    # omarchy-toggle-nightlight does; otherwise the next night looks applied.
+    hyprctl hyprsunset temperature 6500 >/dev/null
+    hyprctl hyprsunset identity >/dev/null
+  else
+    if ! pgrep -x hyprsunset >/dev/null; then
+      systemctl --user start hyprsunset.service
+      started=true
+    fi
+    [[ "$started" == true || "$(nightlight_temperature)" != "$target" ]] || return 0
+    # A starting hyprsunset may not accept commands yet, and its startup profile
+    # can override an early one without changing the reported value, so after
+    # starting it keep resending for a few seconds, as omarchy-toggle-nightlight does.
+    for _ in {1..10}; do
+      hyprctl hyprsunset temperature "$target" >/dev/null 2>&1 || true
+      [[ "$started" == true || "$(nightlight_temperature)" != "$target" ]] || break
+      sleep 0.3
+    done
+  fi
+  omarchy-shell -q nightlight refresh >/dev/null 2>&1 || true
+}
+
+# Applies a period's theme and nightlight; an optional temperature overrides the
+# nightlight while fading.
+apply() {
+  local theme="$day_theme"
+  [[ "$1" == day ]] || theme="$night_theme"
+  apply_theme "$theme"
+  apply_nightlight "${2:-$(nightlight_for "$1")}"
+}
+
+clock_synced() {
+  local clock
+  # Some machines (e.g. T2 MacBooks) boot with a stale clock until NTP syncs;
+  # the timer's OnClockChange= reruns the check once it is set.
+  clock=$(timedatectl show --property=NTP --property=NTPSynchronized 2>/dev/null) || return 0
+  [[ "$clock" != *NTP=yes* || "$clock" == *NTPSynchronized=yes* ]]
+}
+
+# Applies once per period, login session, and settings change, so manual theme
+# or nightlight changes stick until the next switch. During the sunset fade the
+# nightlight follows the schedule every minute.
+check() {
+  local period key last="" temperature=""
+  [[ "$(current_mode)" == auto ]] || return 0
+  systemctl --user is-active --quiet graphical-session.target || return 0
+  clock_synced || return 0
+  switch_times
+  period=$(scheduled_period)
+  temperature=$(fade_temperature) || true
+  key="$period ${HYPRLAND_INSTANCE_SIGNATURE:-} $(cat "$config_file" "$weather_file" 2>/dev/null | cksum || true)"
+  [[ ! -r "$state_dir/applied" ]] || last=$(<"$state_dir/applied")
+  mkdir -p "$state_dir"
+  if [[ "$key" != "$last" ]]; then
+    apply "$period" "$temperature"
+    printf '%s\n' "$key" >"$state_dir/applied"
+  elif [[ -n "$temperature" || -e "$state_dir/fading" ]]; then # fading, or the fade just ended
+    apply_nightlight "${temperature:-$(nightlight_for "$period")}"
+  fi
+  if [[ -n "$temperature" ]]; then : >"$state_dir/fading"; else rm -f "$state_dir/fading"; fi
+}
+
+set_mode() {
+  mkdir -p "$state_dir"
+  printf '%s\n' "$1" >"$state_dir/mode"
+  rm -f "$state_dir/applied"
+  if [[ "$1" == auto ]]; then
+    check
+  else
+    apply "$1"
+  fi
+  [[ "$notify" == false ]] || omarchy-notification-send -t 3000 "Day/night" "Mode: $1" || true
+}
+
+# Prints a switch time, or "none (polar)" for the far-away polar placeholders.
+clock_time() {
+  local distance=$(($1 - now))
+  ((${distance#-} < 2 * 86400)) && date -d "@$1" +%H:%M || echo "none (polar)"
+}
+
+status() {
+  local by="sun and fixed time"
+  [[ -n "$day_start$night_start" ]] || by="sun"
+  [[ -z "$day_start" || -z "$night_start" ]] || by="fixed times"
+  switch_times
+  printf 'Mode:        %s (now %s)\n' "$(current_mode)" "$(scheduled_period)"
+  printf 'Day from:    %s\n' "$(clock_time "$day_at")"
+  printf 'Night from:  %s\n' "$(clock_time "$night_at")"
+  printf 'Schedule:    %s\n' "$by"
+  [[ "$by" == "fixed times" ]] || printf 'Location:    %s, %s (from %s)\n' "$latitude" "$longitude" "$location"
+  printf 'Themes:      %s / %s\n' "${day_theme:-unchanged}" "${night_theme:-unchanged}"
+  if [[ -n "$night_temperature" ]]; then
+    printf 'Nightlight:  %sK at night, fading from %sK starting %s min before to %s min after\n' \
+      "$night_temperature" "$fade_from" "$fade_before" "$fade_after"
+  else
+    printf 'Nightlight:  not managed\n'
+  fi
+  printf 'Settings:    %s\n' "$config_file"
+}
+
+main() {
+  local command="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      --notify) notify=true ;;
+      -h | --help) usage && return 0 ;;
+      *) command="$arg" ;;
+    esac
+  done
+  now="${OMARCHY_DAYNIGHT_NOW:-$(date +%s)}"
+  load_config
+  case "$command" in
+    auto | day | night) set_mode "$command" ;;
+    check) check ;;
+    status) status ;;
+    mode) current_mode ;;
+    edit) exec omarchy-launch-editor "$config_file" ;;
+    *) usage >&2 && return 1 ;;
+  esac
+}
+
+main "$@"

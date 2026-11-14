@@ -1,0 +1,8 @@
+{
+  "appearance.daynight": {"icon":"󰖨","label":"Day/night"},
+  "appearance.daynight.auto": {"label":"Automatic","checked":"[[ $(omarchy-daynight mode) == auto ]]","action":"omarchy-daynight auto --notify"},
+  "appearance.daynight.day": {"label":"Day","checked":"[[ $(omarchy-daynight mode) == day ]]","action":"omarchy-daynight day --notify"},
+  "appearance.daynight.night": {"label":"Night","checked":"[[ $(omarchy-daynight mode) == night ]]","action":"omarchy-daynight night --notify"},
+  "appearance.daynight.status": {"label":"Status","action":"omarchy-launch-terminal bash -c 'omarchy-daynight status; read -r -p \"Press Enter to close.\"'"},
+  "appearance.daynight.edit": {"label":"Edit settings","action":"omarchy-daynight edit"}
+}

@@ -127,6 +127,7 @@ assert_contains "$(<"$REPO_DIR/etc/systemd/system/systemd-suspend.service.d/touc
 assert_contains "$(<"$REPO_DIR/etc/systemd/system-sleep/touchbar-backlight")" "modprobe -r hid_appletb_kbd"
 assert_contains "$(<"$REPO_DIR/etc/systemd/system-sleep/touchbar-backlight")" "modprobe hid_appletb_bl"
 assert_contains "$(<"$DOTFILES_COMMAND_LOG")" "sudo systemctl restart keyd.service"
+assert_contains "$(<"$DOTFILES_COMMAND_LOG")" "systemctl --user enable --now omarchy-daynight.timer"
 [[ ! -e "$XDG_CONFIG_HOME/voxtype/config.toml" ]] || fail "Voxtype configuration was installed"
 
 "$REPO_DIR/bin/dotfiles" dependencies omarchy >/dev/null

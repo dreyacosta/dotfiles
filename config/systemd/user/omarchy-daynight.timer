@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the Omarchy day/night schedule every minute
+
+[Timer]
+OnStartupSec=15s
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+OnClockChange=true
+
+[Install]
+WantedBy=timers.target

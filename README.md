@@ -32,4 +32,5 @@ targets are moved below `~/dotfiles-wayback` before replacement.
 - [Installation, updates, recovery, and troubleshooting](docs/installation.md)
 - [Maintainer guide and installer design](docs/maintenance.md)
 - [Apple T2 Touch Bar workaround](docs/apple-t2-touchbar.md)
+- [Omarchy day/night themes and nightlight](docs/omarchy-daynight.md)
 - [Remote disk unlock on Omarchy](docs/remote-disk-unlock.md)
