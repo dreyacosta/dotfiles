@@ -12,10 +12,12 @@ links+=(
   "config/ghostty/themes/Tokyonight Night|$CONFIG_HOME/ghostty/themes/Tokyonight Night"
   "config/git/linux|$CONFIG_HOME/git/config"
   "config/herdr-app/keys.linux.json|$CONFIG_HOME/herdr-app/keys.json"
+  "config/herdr-app/settings.linux.json|$CONFIG_HOME/herdr-app/settings.json"
   "config/mise/config.toml|$CONFIG_HOME/mise/config.toml"
   "bin/omarchy-daynight|$HOME/.local/bin/omarchy-daynight"
   "config/omarchy/daynight.conf|$CONFIG_HOME/omarchy/daynight.conf"
   "config/omarchy/extensions/omarchy-menu.jsonc|$CONFIG_HOME/omarchy/extensions/omarchy-menu.jsonc"
+  "config/omarchy/hooks/theme-set.d/20-herdr-app-theme|$CONFIG_HOME/omarchy/hooks/theme-set.d/20-herdr-app-theme"
   "config/systemd/user/omarchy-daynight.service|$CONFIG_HOME/systemd/user/omarchy-daynight.service"
   "config/systemd/user/omarchy-daynight.timer|$CONFIG_HOME/systemd/user/omarchy-daynight.timer"
   "etc/keyd/default.conf|/etc/keyd/default.conf"
@@ -65,6 +67,7 @@ platform_post_install() {
   systemctl --user daemon-reload
   systemctl --user enable --now omarchy-daynight.timer
   dotfiles_log "Enabled day/night schedule"
+  "$CONFIG_HOME/omarchy/hooks/theme-set.d/20-herdr-app-theme"
   reload_herdr_config "${DOTFILES_OMARCHY_HERDR:-/usr/bin/herdr}"
 }
 

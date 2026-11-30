@@ -1,0 +1,69 @@
+#!/bin/bash
+
+# Sync the active Omarchy theme into Herdr App's omarchy theme file.
+set -euo pipefail
+
+temp_file=""
+cleanup() {
+  [[ -z "$temp_file" ]] || rm -f "$temp_file"
+}
+trap cleanup EXIT
+
+sync_herdr_app_theme() {
+  local -r config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+  local -r colors_file="${OMARCHY_THEME_COLORS_FILE:-$HOME/.local/state/omarchy/current/theme/colors.toml}"
+  local -r theme_dir="$config_home/herdr-app/themes"
+  local -r theme_file="$theme_dir/omarchy.json"
+  local -A colors=()
+  local key value
+
+  [[ -r "$colors_file" ]] || return 0
+  command -v omarchy-theme-color >/dev/null 2>&1 || return 0
+  command -v jq >/dev/null 2>&1 || return 0
+
+  while IFS=$'\t' read -r key value; do
+    colors["$key"]="$value"
+  done < <(omarchy-theme-color --file "$colors_file" --all)
+
+  mkdir -p "$theme_dir"
+  temp_file="$(mktemp "$theme_dir/.omarchy.json.XXXXXX")"
+
+  jq -n \
+    --arg background "${colors[background]}" \
+    --arg foreground "${colors[foreground]}" \
+    --arg selection "${colors[selection_background]:-${colors[selection]}}" \
+    --arg cursor "${colors[bright_foreground]:-${colors[cursor]}}" \
+    --arg red "${colors[red]}" \
+    --arg green "${colors[green]}" \
+    --arg yellow "${colors[yellow]}" \
+    --arg blue "${colors[blue]}" \
+    --arg magenta "${colors[magenta]}" \
+    --arg cyan "${colors[cyan]}" \
+    --arg muted "${colors[muted]}" \
+    --arg bright_red "${colors[bright_red]}" \
+    --arg bright_green "${colors[bright_green]}" \
+    --arg bright_yellow "${colors[bright_yellow]}" \
+    --arg bright_blue "${colors[bright_blue]}" \
+    --arg bright_magenta "${colors[bright_magenta]}" \
+    --arg bright_cyan "${colors[bright_cyan]}" \
+    --arg bright_foreground "${colors[bright_foreground]}" \
+    --arg accent "${colors[accent]:-${colors[blue]}}" \
+    '{
+      background: $background,
+      foreground: $foreground,
+      selection: $selection,
+      cursor: $cursor,
+      ansi: [
+        $background, $red, $green, $yellow, $blue, $magenta, $cyan, $foreground,
+        $muted, $bright_red, $bright_green, $bright_yellow, $bright_blue, $bright_magenta, $bright_cyan, $bright_foreground
+      ],
+      colors: {
+        accent: $accent
+      }
+    }' >"$temp_file"
+
+  mv "$temp_file" "$theme_file"
+  temp_file=""
+}
+
+sync_herdr_app_theme

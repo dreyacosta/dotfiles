@@ -121,6 +121,9 @@ assert_contains "$verify_output" "0 failed"
 
 DOTFILES_TEST_TOUCHBAR=true "$REPO_DIR/bin/dotfiles" install omarchy >/dev/null
 assert_link "$XDG_CONFIG_HOME/herdr-app/keys.json" "$REPO_DIR/config/herdr-app/keys.linux.json"
+assert_link "$XDG_CONFIG_HOME/herdr-app/settings.json" "$REPO_DIR/config/herdr-app/settings.linux.json"
+assert_link "$XDG_CONFIG_HOME/omarchy/hooks/theme-set.d/20-herdr-app-theme" \
+  "$REPO_DIR/config/omarchy/hooks/theme-set.d/20-herdr-app-theme"
 assert_link "$DOTFILES_SYSTEM_ROOT/etc/keyd/default.conf" "$REPO_DIR/etc/keyd/default.conf"
 cmp -s "$REPO_DIR/etc/modprobe.d/touchbar.conf" \
   "$DOTFILES_SYSTEM_ROOT/etc/modprobe.d/touchbar.conf" || fail "Touch Bar configuration was not copied"
