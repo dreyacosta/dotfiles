@@ -55,13 +55,14 @@
             ]
           },
           {
-            "description": "Change Ctrl to Cmd and Cmd to Ctrl for Ghostty",
+            "description": "Change Ctrl to Cmd and Cmd to Ctrl for Ghostty and Herdr",
             "manipulators": [
               {
                 "conditions": [
                   {
                     "bundle_identifiers": [
-                      "com.mitchellh.ghostty"
+                      "com.mitchellh.ghostty",
+                      "dev.herdr.app"
                     ],
                     "type": "frontmost_application_if"
                   }
@@ -86,7 +87,8 @@
                 "conditions": [
                   {
                     "bundle_identifiers": [
-                      "com.mitchellh.ghostty"
+                      "com.mitchellh.ghostty",
+                      "dev.herdr.app"
                     ],
                     "type": "frontmost_application_if"
                   }
@@ -111,7 +113,8 @@
                 "conditions": [
                   {
                     "bundle_identifiers": [
-                      "com.mitchellh.ghostty"
+                      "com.mitchellh.ghostty",
+                      "dev.herdr.app"
                     ],
                     "type": "frontmost_application_if"
                   }
@@ -139,7 +142,8 @@
                 "conditions": [
                   {
                     "bundle_identifiers": [
-                      "com.mitchellh.ghostty"
+                      "com.mitchellh.ghostty",
+                      "dev.herdr.app"
                     ],
                     "type": "frontmost_application_if"
                   }
@@ -167,7 +171,8 @@
                 "conditions": [
                   {
                     "bundle_identifiers": [
-                      "com.mitchellh.ghostty"
+                      "com.mitchellh.ghostty",
+                      "dev.herdr.app"
                     ],
                     "type": "frontmost_application_if"
                   }
@@ -195,7 +200,8 @@
                 "conditions": [
                   {
                     "bundle_identifiers": [
-                      "com.mitchellh.ghostty"
+                      "com.mitchellh.ghostty",
+                      "dev.herdr.app"
                     ],
                     "type": "frontmost_application_if"
                   }
