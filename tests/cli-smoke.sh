@@ -90,6 +90,8 @@ HOME="$migration_home" XDG_CONFIG_HOME="$migration_home/.config" \
 [[ ! -e "$migration_home/.config/mise" ]] || fail "macOS linked the Mise configuration"
 assert_link "$migration_home/.config/tmux-sessionizer/tmux-sessionizer.conf" \
   "$migration_repo/config/tmux-sessionizer/tmux-sessionizer.conf"
+assert_link "$migration_home/.config/herdr-app/keys.json" \
+  "$migration_repo/config/herdr-app/keys.macos.json"
 [[ -f "$migration_repo/config/tmux-sessionizer/tmux-sessionizer.conf" && \
   ! -L "$migration_repo/config/tmux-sessionizer/tmux-sessionizer.conf" ]] || \
   fail "symlinked parent migration replaced the repository source"
@@ -114,6 +116,7 @@ assert_contains "$verify_output" "Verification complete"
 assert_contains "$verify_output" "0 failed"
 
 DOTFILES_TEST_TOUCHBAR=true "$REPO_DIR/bin/dotfiles" install omarchy >/dev/null
+assert_link "$XDG_CONFIG_HOME/herdr-app/keys.json" "$REPO_DIR/config/herdr-app/keys.linux.json"
 assert_link "$DOTFILES_SYSTEM_ROOT/etc/keyd/default.conf" "$REPO_DIR/etc/keyd/default.conf"
 cmp -s "$REPO_DIR/etc/modprobe.d/touchbar.conf" \
   "$DOTFILES_SYSTEM_ROOT/etc/modprobe.d/touchbar.conf" || fail "Touch Bar configuration was not copied"

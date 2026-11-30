@@ -11,6 +11,7 @@ links+=(
   "config/ghostty/config|$CONFIG_HOME/ghostty/config"
   "config/ghostty/themes/Tokyonight Night|$CONFIG_HOME/ghostty/themes/Tokyonight Night"
   "config/git/linux|$CONFIG_HOME/git/config"
+  "config/herdr-app/keys.linux.json|$CONFIG_HOME/herdr-app/keys.json"
   "config/mise/config.toml|$CONFIG_HOME/mise/config.toml"
   "bin/omarchy-daynight|$HOME/.local/bin/omarchy-daynight"
   "config/omarchy/daynight.conf|$CONFIG_HOME/omarchy/daynight.conf"

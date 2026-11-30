@@ -27,15 +27,11 @@ with its official native installer. Install Docker Desktop and Ghostty on
 macOS manually from their official `.dmg` files; dependency provisioning does
 not manage them.
 
-Interactive terminals and SSH logins automatically launch or attach to the
-persistent Herdr session. Shells inside Herdr or tmux do not launch another
-instance. If Herdr is unavailable, startup continues in the normal shell; tmux
-remains available to launch manually.
+Interactive terminals and SSH logins start in the normal shell; launch Herdr or
+tmux manually when needed.
 
-On macOS, the outer terminal shell launches Herdr before any PATH setup, so
-each pane's login shell builds PATH once after `path_helper`. Keep `~/.zprofile`
-free of PATH changes; Docker Desktop's CLI is reached through its
-`/usr/local/bin` links.
+On macOS, keep `~/.zprofile` free of PATH changes; Docker Desktop's CLI is
+reached through its `/usr/local/bin` links.
 
 ## Backups and recovery
 
