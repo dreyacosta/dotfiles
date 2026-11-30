@@ -9,6 +9,8 @@ links+=(
   "config/ghostty/themes/Tokyonight Night|$HOME/Library/Application Support/com.mitchellh.ghostty/themes/Tokyonight Night"
   "config/git/macos|$CONFIG_HOME/git/config"
   "config/herdr-app/keys.macos.json|$CONFIG_HOME/herdr-app/keys.json"
+  "config/herdr-app/settings.macos.json|$CONFIG_HOME/herdr-app/settings.json"
+  "config/herdr-app/themes/tokyonight-night.json|$CONFIG_HOME/herdr-app/themes/tokyonight-night.json"
 )
 required_commands+=(brew claude cspell cspell-lsp gh)
 required_executables+=("$HOME/.local/bin/claude")

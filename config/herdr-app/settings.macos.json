@@ -1,0 +1,16 @@
+{
+  "zoom": 1,
+  "sounds": {
+    "enabled": true
+  },
+  "font": "JetBrainsMono Nerd Font",
+  "font_size": 12,
+  "font_weight": 400,
+  "font_ligatures": false,
+  "terminal_line_height": 1.350000023841858,
+  "terminal_cell_width": 0.9200000166893005,
+  "terminal_scroll_speed": 0.949999988079071,
+  "minimum_contrast": 1,
+  "appearance": "dark",
+  "theme": "tokyonight-night"
+}

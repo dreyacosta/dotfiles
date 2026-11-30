@@ -92,6 +92,10 @@ assert_link "$migration_home/.config/tmux-sessionizer/tmux-sessionizer.conf" \
   "$migration_repo/config/tmux-sessionizer/tmux-sessionizer.conf"
 assert_link "$migration_home/.config/herdr-app/keys.json" \
   "$migration_repo/config/herdr-app/keys.macos.json"
+assert_link "$migration_home/.config/herdr-app/settings.json" \
+  "$migration_repo/config/herdr-app/settings.macos.json"
+assert_link "$migration_home/.config/herdr-app/themes/tokyonight-night.json" \
+  "$migration_repo/config/herdr-app/themes/tokyonight-night.json"
 [[ -f "$migration_repo/config/tmux-sessionizer/tmux-sessionizer.conf" && \
   ! -L "$migration_repo/config/tmux-sessionizer/tmux-sessionizer.conf" ]] || \
   fail "symlinked parent migration replaced the repository source"
