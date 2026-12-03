@@ -28,4 +28,3 @@ vim.opt.clipboard = "unnamedplus"
 vim.g.autoformat = false
 vim.g.lazyvim_eslint_auto_format = true
 vim.g.lazyvim_prettier_needs_config = true
-vim.g.ai_cmp = true
