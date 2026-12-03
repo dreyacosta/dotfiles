@@ -4,6 +4,8 @@
     "ctrl-a shift-/": "app.help",
     "ctrl-a shift-?": "app.help",
     "ctrl-a d": "window.close",
+    "ctrl-shift-p": "app.palette",
+    "ctrl-shift-k": "mod.open:picker",
 
     "ctrl-a -": "pane.split:down",
     "alt-enter": "pane.split:down",
